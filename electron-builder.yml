@@ -1,0 +1,25 @@
+appId: ai.authfree.app
+productName: authfree
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+mac:
+  category: public.app-category.utilities
+  target:
+    - dmg
+    - zip
+win:
+  target:
+    - nsis
+linux:
+  target:
+    - AppImage
+    - deb
+  category: Utility
+publish:
+  provider: github
+  # owner/repo are inferred from package.json "repository".
+  releaseType: release

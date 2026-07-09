@@ -1,0 +1,49 @@
+name: Release
+
+# Push a version tag (e.g. v0.1.0) to build and publish installers for all
+# three platforms to a GitHub Release. Can also be triggered manually.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            platform: --mac --universal
+          - os: windows-latest
+            platform: --win
+          - os: ubuntu-latest
+            platform: --linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm test
+
+      - name: Build renderer/main/preload bundles
+        run: npm run build
+
+      - name: Package and publish
+        run: npx electron-builder ${{ matrix.platform }} --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # No Apple Developer ID in CI — produce unsigned macOS artifacts.
+          # To sign + notarize, add CSC_LINK, CSC_KEY_PASSWORD, APPLE_ID,
+          # APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID secrets and remove this line.
+          CSC_IDENTITY_AUTO_DISCOVERY: false
